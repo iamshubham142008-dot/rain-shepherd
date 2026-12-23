@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#89c4e1" />
+  <title>Rain Shepherd</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Rain Shepherd game canvas"></canvas>
+
+    <!-- Top HUD (visible during PLAYING / PAUSED) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div id="hearts" class="hearts" aria-label="Village hearts"></div>
+        <div id="waterPill" class="mini-pill" title="Cloud water">
+          <svg class="ui-svg drop-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z" fill="#3a9ad4"/>
+            <path d="M9.5 14.2a2.8 2.8 0 0 0 2.5 2.7" stroke="rgba(255,255,255,.75)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          </svg>
+          <span class="mini-bar"><span id="waterFill" class="mini-fill"></span></span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="seasonDial" class="season-dial">
+          <svg viewBox="0 0 44 44" class="dial-ring">
+            <circle cx="22" cy="22" r="18" class="dial-track" />
+            <circle id="dialProgress" cx="22" cy="22" r="18" class="dial-arc" />
+          </svg>
+          <span id="seasonIcon" class="season-icon" aria-hidden="true"></span>
+        </div>
+        <div class="season-meta">
+          <div id="seasonName" class="season-name">Spring</div>
+          <div id="yearLabel" class="year-label">Year 1</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-box">
+          <div id="scoreVal" class="score-val">0</div>
+          <div id="comboBadge" class="combo-badge hidden">x2</div>
+        </div>
+        <button id="btnMute" class="icon-btn" type="button" aria-label="Toggle sound"></button>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="Pause game">
+          <svg class="ui-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/>
+            <rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Ephemeral season toast -->
+    <div id="bannerToast" class="banner-toast hidden">
+      <span id="bannerIcon" aria-hidden="true"></span>
+      <span id="bannerText">Spring</span>
+    </div>
+
+    <!-- Wind gust indicator -->
+    <div id="gustPill" class="gust-pill hidden">
+      <span id="gustArrow">&#8594;</span>
+      <span id="gustText">Gust</span>
+    </div>
+
+    <!-- Brief onboarding micro-hint -->
+    <div id="controlHint" class="control-hint hidden">
+      <span id="controlHintText"></span>
+    </div>
+
+    <!-- Mobile / Tablet Rain Button (shown strictly based on bridge.device.type) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <button id="btnRain" class="rain-btn" type="button" aria-label="Hold to rain">
+        <svg class="rain-btn-svg" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M13 24h22a7 7 0 0 0 1.4-13.8A10 10 0 0 0 17 8.5 8 8 0 0 0 13 24Z" fill="#fff"/>
+          <path d="M17 30l-2 7M25 30l-2 8M33 30l-2 7" stroke="#d9f4ff" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+        <span class="rain-btn-label">RAIN</span>
+      </button>
+    </div>
+
+    <!-- Title Overlay (transparent over crisp live valley) -->
+    <section id="titleOverlay" class="overlay hidden">
+      <div class="title-card">
+        <div class="eyebrow">A cozy weather game</div>
+        <h1 class="game-title">Rain Shepherd</h1>
+        <p class="game-sub">Keep the valley lush. Balance drought, floods &amp; lightning.</p>
+
+        <div class="title-stats">
+          <div class="stat-chip">
+            <span class="stat-label">Best</span>
+            <span id="titleBest" class="stat-val">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Best Season</span>
+            <span id="titleBestSeason" class="stat-val">Y1 Spring</span>
+          </div>
+        </div>
+
+        <div id="skinRow" class="skin-row" aria-label="Choose cloud style"></div>
+
+        <button id="btnPlay" class="primary-btn" type="button">PLAY</button>
+
+        <div id="titleControlsHint" class="controls-strip"></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pauseOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2 class="modal-title">Paused</h2>
+        <p class="modal-sub">The clouds are resting.</p>
+        <div class="modal-actions">
+          <button id="btnResume" class="primary-btn" type="button">RESUME</button>
+          <button id="btnRestartPause" class="secondary-btn" type="button">RESTART</button>
+          <button id="btnHomePause" class="ghost-btn" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverOverlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="eyebrow" id="overReason">The valley ran dry</div>
+        <h2 class="modal-title">Seasons Passed</h2>
+        <div class="over-grid">
+          <div class="over-stat">
+            <span class="stat-label">Score</span>
+            <span id="overScore" class="over-val">0</span>
+          </div>
+          <div class="over-stat">
+            <span class="stat-label">Best</span>
+            <span id="overBest" class="over-val">0</span>
+          </div>
+          <div class="over-stat">
+            <span class="stat-label">Reached</span>
+            <span id="overSeason" class="over-val">Y1 Spring</span>
+          </div>
+          <div class="over-stat">
+            <span class="stat-label">Harvests</span>
+            <span id="overHarvests" class="over-val">0</span>
+          </div>
+        </div>
+        <div id="newRecordBadge" class="record-badge hidden">New Record!</div>
+        <div id="unlockBadge" class="unlock-badge hidden"></div>
+        <div class="modal-actions">
+          <button id="btnRescue" class="rescue-btn hidden" type="button">Watch Ad &middot; Rescue (+2 Hearts)</button>
+          <button id="btnPlayAgain" class="primary-btn" type="button">PLAY AGAIN</button>
+          <button id="btnHomeOver" class="ghost-btn" type="button">TITLE</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mandatory Playgama Bridge startup order:
+       1. Wait for bridge.initialize()
+       2. Load game scripts while calling bridge.setGameLoadingProgress(percent)
+       3. Game restores Bridge storage, renders first frame, then sends game_ready -->
+  <script>
+    (function () {
+      var SCRIPTS = [
+        "src/seasons.js",
+        "src/audio.js",
+        "src/particles.js",
+        "src/world.js",
+        "src/cloud.js",
+        "src/renderer.js",
+        "src/game.js"
+      ];
+
+      function setProgress(p) {
+        try {
+          if (window.bridge && typeof window.bridge.setGameLoadingProgress === "function") {
+            window.bridge.setGameLoadingProgress(Math.round(p));
+          }
+        } catch (_e) {}
+      }
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement("script");
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = function () { reject(new Error("Failed to load " + src)); };
+          document.body.appendChild(s);
+        });
+      }
+
+      function boot() {
+        var initPromise = (window.bridge && typeof window.bridge.initialize === "function")
+          ? window.bridge.initialize().catch(function () {})
+          : Promise.resolve();
+
+        initPromise.then(function () {
+          setProgress(10);
+          var chain = Promise.resolve();
+          SCRIPTS.forEach(function (src, idx) {
+            chain = chain.then(function () {
+              return loadScript(src).then(function () {
+                setProgress(10 + ((idx + 1) / SCRIPTS.length) * 75);
+              });
+            });
+          });
+          return chain;
+        }).then(function () {
+          if (window.RainShepherd && typeof window.RainShepherd.bootGame === "function") {
+            return window.RainShepherd.bootGame(setProgress);
+          }
+        }).catch(function (err) {
+          console.error(err);
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
