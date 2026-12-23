@@ -1,0 +1,18 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "placementFallback": "game_over",
+      "placements": [
+        { "id": "game_over" },
+        { "id": "restart" }
+      ]
+    },
+    "rewarded": {
+      "placementFallback": "rescue_shower",
+      "placements": [
+        { "id": "rescue_shower" }
+      ]
+    }
+  }
+}
